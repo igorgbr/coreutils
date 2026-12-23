@@ -83,16 +83,15 @@ impl ColorManager {
 }
 
 /// Unified error formatter that handles all error types consistently
-pub struct ErrorFormatter<'a> {
+pub struct ErrorFormatter {
     color_mgr: ColorManager,
-    util_name: &'a str,
 }
 
-impl<'a> ErrorFormatter<'a> {
-    pub fn new(util_name: &'a str) -> Self {
+impl ErrorFormatter {
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> Self {
         Self {
             color_mgr: ColorManager::from_env(),
-            util_name,
         }
     }
 
@@ -174,7 +173,7 @@ impl<'a> ErrorFormatter<'a> {
                 self.print_clap_tips(err);
             }
 
-            self.print_usage_and_help();
+            self.print_usage_and_help(err);
         } else {
             self.print_simple_error_msg(&translate!("clap-error-unexpected-argument-simple"));
         }
@@ -358,16 +357,19 @@ impl<'a> ErrorFormatter<'a> {
     }
 
     /// Print usage information and help suggestion
-    fn print_usage_and_help(&self) {
-        let usage_key = format!("{}-usage", self.util_name);
-        let usage_text = translate!(&usage_key);
-        let formatted_usage = crate::format_usage(&usage_text);
-        let usage_label = translate!("common-usage");
-        let _ = writeln!(
-            stderr(),
-            "{usage_label}: {formatted_usage}\n\n{}",
-            translate!("common-help-suggestion")
-        );
+    fn print_usage_and_help(&self, err: &Error) {
+        // Take the usage from the command itself: the name we were called by
+        // may have a prefix (e.g. `uu_mv`), so it can't be used to look it up.
+        if let Some(usage) = err.get(ContextKind::Usage) {
+            let usage = usage.to_string();
+            let _ = writeln!(
+                stderr(),
+                "{}: {}\n",
+                translate!("common-usage"),
+                usage.strip_prefix("Usage: ").unwrap_or(&usage)
+            );
+        }
+        let _ = writeln!(stderr(), "{}", translate!("common-help-suggestion"));
     }
 }
 
@@ -482,7 +484,7 @@ where
         if e.exit_code() == 0 {
             e.into() // Preserve help/version
         } else {
-            let formatter = ErrorFormatter::new(crate::util_name());
+            let formatter = ErrorFormatter::new();
             let code = formatter.print_error(&e, exit_code);
             USimpleError::new(code, "")
         }
@@ -517,7 +519,7 @@ where
 /// }
 /// ```
 pub fn handle_clap_error_with_exit_code(err: Error, exit_code: i32) -> ! {
-    let formatter = ErrorFormatter::new(crate::util_name());
+    let formatter = ErrorFormatter::new();
     formatter.print_error_and_exit(&err, exit_code);
 }
 
@@ -690,13 +692,6 @@ mod tests {
                 assert!(should_use_color_for_stream(&stderr()));
             },
         );
-    }
-
-    #[test]
-    fn test_error_formatter_creation() {
-        let formatter = ErrorFormatter::new("test");
-        assert_eq!(formatter.util_name, "test");
-        // Color manager should be created based on environment
     }
 
     #[test]

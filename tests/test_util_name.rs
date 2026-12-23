@@ -58,6 +58,21 @@ fn test_util_name_with_dot(#[case] name: &str, #[case] exit_code: i32) {
     ts.cmd(&name).run().code_is(exit_code).no_output();
 }
 
+#[test]
+#[cfg(all(unix, not(wasi_runner), feature = "mv"))]
+fn test_usage_error_with_prefixed_name() {
+    let ts = TestScenario::new("uu_mv");
+    let name = ts.fixtures.plus("uu_mv");
+    symlink_file(&ts.bin_path, &name).unwrap();
+
+    ts.cmd(&name)
+        .arg("--bogus")
+        .fails_with_code(1)
+        .no_stdout()
+        .stderr_contains("Usage: mv [OPTION]... [-T] SOURCE DEST\n")
+        .stderr_does_not_contain("mv-usage");
+}
+
 // The multicall `coreutils` binary already has the strongest AppArmor
 // profile, so argv0 may safely select the utility.
 #[test]

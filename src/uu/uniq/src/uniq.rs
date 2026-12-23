@@ -711,7 +711,7 @@ pub fn uumain(args: impl uucore::Args) -> UResult<()> {
                 return Err(map_clap_errors(clap_error));
             }
             // Use ErrorFormatter directly to handle error
-            let formatter = uucore::clap_localization::ErrorFormatter::new("uniq");
+            let formatter = uucore::clap_localization::ErrorFormatter::new();
             formatter.print_error_and_exit_with_callback(&clap_error, 1, || {});
         }
     };

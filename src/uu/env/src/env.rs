@@ -1002,7 +1002,7 @@ impl EnvAppData {
                     | clap::error::ErrorKind::DisplayVersion => return Err(e.into()),
                     _ => {
                         // Use ErrorFormatter directly to handle error with shebang message callback
-                        let formatter = uucore::clap_localization::ErrorFormatter::new("env");
+                        let formatter = uucore::clap_localization::ErrorFormatter::new();
                         formatter.print_error_and_exit_with_callback(&e, 125, || {
                             let _ = writeln!(
                                 stderr(),
